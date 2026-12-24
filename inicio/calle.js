@@ -31,17 +31,8 @@ pausa.addEventListener('click', () => {
   pausa.textContent = calle.classList.toggle('quieta') ? 'Mover la calle' : 'Detener el movimiento';
 });
 
-// A private repository would answer "not found", so its link waits until it opens to everyone.
-async function abrirCodigo(vista) {
-  const enlace = vista.querySelector('.codigo[hidden]');
-  if (!enlace) return;
-  const r = await fetch(enlace.href.replace('github.com', 'api.github.com/repos')).catch(() => null);
-  enlace.hidden = !r?.ok;
-}
-
 const pestanas = [...document.querySelectorAll('[role="tab"]')];
 function elegir(tab, enfocar) {
-  abrirCodigo(document.getElementById(tab.getAttribute('aria-controls')));
   const cambiar = () => {
     for (const t of pestanas) {
       const si = t === tab;

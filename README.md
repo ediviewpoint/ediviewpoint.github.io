@@ -17,4 +17,4 @@ Una calle con diez negocios de Bolivia. Cada puerta abre un sistema completo que
 | Oficina contable | [CuentaClara](https://ediviewpoint.github.io/cuentaclara/) | [Abrir](https://ediviewpoint.github.io/cuentaclara/dashboard) |
 | Concesionario | [KmCero](https://ediviewpoint.github.io/kmcero/) | [Abrir](https://ediviewpoint.github.io/kmcero/dashboard) |
 
-Este repositorio guarda la página ya armada. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados. El código de cada sistema está enlazado en el [perfil](https://github.com/ediviewpoint).
+Este repositorio guarda la página ya armada. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.

@@ -134,7 +134,7 @@
     const menu = document.createElement('div');
     menu.id = 'demo-menu';
     menu.popover = 'auto';
-    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver a la calle</a><button type="button" data-otro></button><a data-codigo href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
+    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver a la calle</a><button type="button" data-otro></button>${repo ? `<a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a>` : ''}<button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
     menu.querySelector('[data-cero]').onclick = () => obrero.postMessage({ tipo: 'reiniciar' });
     menu.querySelector('[data-perfil]').onclick = () => {
       menu.hidePopover();
@@ -149,14 +149,6 @@
       menu.querySelector('[data-otro]').textContent = enPanel() ? 'Ver la página para clientes' : 'Abrir el panel del negocio';
       menu.querySelector('[data-perfil]').hidden = !document.querySelector('[aria-label="Cerrar sesión"]');
     });
-    // A private repository would answer "not found", so its link waits until it opens to everyone.
-    if ('privado' in yo.dataset) {
-      const codigo = menu.querySelector('[data-codigo]');
-      codigo.hidden = true;
-      red(`https://api.github.com/repos/ediviewpoint/${repo}`).then((r) => {
-        codigo.hidden = !r.ok;
-      }, () => {});
-    }
     abrir.popoverTargetElement = menu;
     document.documentElement.append(menu, abrir);
   }
