@@ -19,7 +19,7 @@
   --raya: light-dark(#d9d6cc, #2c3444);
   --cielo: light-dark(#bfe3f2, #141b33);
   --lejos: light-dark(#93c3d9, #222c52);
-  --nieve: light-dark(#ffffff, #6b7bab);
+  --nieve: light-dark(#ffffff, #4d5b8c);
   --cerca: light-dark(#8fc3a0, #1b2f3a);
   --acera: light-dark(#e4dfd3, #2a3140);
   --pista: light-dark(#434b55, #0b0e15);
@@ -241,7 +241,7 @@ a {
     letter-spacing: -0.03em;
   }
   p {
-    max-width: 46ch;
+    max-width: min(46ch, 54vw);
     margin-top: 1.2rem;
     font-size: 1.2rem;
     line-height: 1.5;
@@ -658,6 +658,10 @@ footer {
   }
   .titular {
     padding-block: 6rem 9rem;
+
+    p {
+      max-width: 46ch;
+    }
   }
   .teleferico {
     inset: auto -3rem auto 8%;
