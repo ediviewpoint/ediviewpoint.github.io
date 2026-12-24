@@ -1,0 +1,140 @@
+/* Gives each system its own server inside the browser: no account, no shared data. */
+(() => {
+  const yo = document.currentScript;
+  const { sistema, nombre, color, tinta, repo, clave, version, pesos } = yo.dataset;
+  const base = new URL('./', yo.src).href;
+  const red = window.fetch.bind(window);
+  const pendientes = new Map();
+  const oyentes = new Set();
+  let numero = 0;
+  let encendido = false;
+  let ultimo = 0;
+
+  const obrero = new Worker(`${base}trabajador.js?${new URLSearchParams({ s: sistema, v: version, p: pesos, c: clave })}`, { type: 'module' });
+
+  /* ---------- The page asks as always, and the answer comes from the same browser ---------- */
+  window.fetch = async (entrada, opciones) => {
+    const pedido = new Request(entrada, opciones);
+    const url = new URL(pedido.url);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return red(entrada, opciones);
+    const cuerpo = ['GET', 'HEAD'].includes(pedido.method) ? null : await pedido.arrayBuffer();
+    const n = ++numero;
+    const respuesta = new Promise((ok) => pendientes.set(n, ok));
+    obrero.postMessage({ tipo: 'pedido', n, metodo: pedido.method, ruta: url.pathname + url.search, cabeceras: JSON.stringify([...pedido.headers]), cuerpo }, cuerpo ? [cuerpo] : []);
+    const r = await respuesta;
+    return new Response([204, 304].includes(r.estado) ? null : r.cuerpo, { status: r.estado, headers: JSON.parse(r.cabeceras) });
+  };
+  window.EventSource = class extends EventTarget {
+    constructor(url) {
+      super();
+      this.url = url;
+      this.readyState = 1;
+      this.onmessage = null;
+      oyentes.add(this);
+    }
+    close() {
+      this.readyState = 2;
+      oyentes.delete(this);
+    }
+  };
+
+  // Pictures do not go through fetch, so theirs are asked here and shown from memory.
+  const poner = HTMLImageElement.prototype.setAttribute;
+  HTMLImageElement.prototype.setAttribute = function (nombre, valor) {
+    if (nombre !== 'src' || !String(valor).startsWith('/api/')) return poner.call(this, nombre, valor);
+    window.fetch(valor).then(async (r) => r.ok && poner.call(this, 'src', URL.createObjectURL(await r.blob())));
+  };
+
+  /* ---------- Loading screen ---------- */
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #demo-carga{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#0b0e13;color:#f4f6f8;font:16px/1.5 system-ui,sans-serif;transition:opacity .35s,visibility .35s}
+    #demo-carga[data-fin]{opacity:0;visibility:hidden}
+    #demo-carga>div{width:min(420px,86vw);text-align:center}
+    #demo-carga img{width:52px;height:52px;margin:0 auto 22px;display:block}
+    #demo-carga h1{margin:0;font:700 30px/1.15 system-ui,sans-serif;letter-spacing:-.02em;color:inherit}
+    #demo-carga p{margin:10px 0 0;color:#aab4c0}
+    #demo-barra{height:8px;border-radius:99px;background:#ffffff1f;margin:28px 0 12px;overflow:hidden}
+    #demo-barra i{display:block;height:100%;width:100%;border-radius:99px;background:${color};transform-origin:left;transform:scaleX(.02);transition:transform .4s ease-out}
+    #demo-carga a,#demo-carga button{display:inline-block;margin:20px 6px 0;padding:10px 18px;border-radius:10px;border:0;background:${color};color:${tinta};font:600 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+    #demo-boton{position:fixed;right:16px;bottom:16px;z-index:45;width:46px;height:46px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;filter:drop-shadow(0 6px 16px rgb(0 0 0/.35));transition:transform .18s}
+    #demo-boton:hover{transform:translateY(-2px)}
+    #demo-boton img{width:46px;height:46px;display:block}
+    #demo-menu{position:fixed;inset:auto 16px 72px auto;z-index:46;width:min(310px,calc(100vw - 32px));margin:0;padding:18px;border:1px solid #ffffff26;border-radius:16px;background:#10151c;color:#f4f6f8;font:15px/1.5 system-ui,sans-serif;box-shadow:0 24px 60px rgb(0 0 0/.45)}
+    #demo-menu p{margin:0 0 12px;color:#c3ccd6}
+    #demo-menu a,#demo-menu button{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 14px;border:1px solid #ffffff26;border-radius:10px;background:none;color:#fff;font:600 15px system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+    #demo-menu a:first-of-type{background:${color};border-color:${color};color:${tinta}}
+    #demo-menu a:hover,#demo-menu button:hover{border-color:#ffffff66}
+    #demo-menu [hidden]{display:none}
+    footer:has(a[href*="reclamos"]){padding-right:84px!important}
+    @media (prefers-reduced-motion:reduce){#demo-carga,#demo-barra i,#demo-boton{transition:none}}
+    @media print{#demo-boton,#demo-menu,#demo-carga{display:none!important}}`;
+  document.head.append(estilo);
+
+  const carga = document.createElement('div');
+  carga.id = 'demo-carga';
+  carga.setAttribute('role', 'status');
+  carga.innerHTML = `<div><img src="/logo.svg" alt=""><h1></h1><p data-texto>Descargando el sistema completo</p><div id="demo-barra"><i></i></div><p data-nota style="font-size:14px">La primera vez descarga unos 18 MB y puede tardar medio minuto. Después abre más rápido.</p></div>`;
+  carga.querySelector('h1').textContent = nombre;
+  document.documentElement.append(carga);
+  const texto = carga.querySelector('[data-texto]');
+  const barra = (parte) => {
+    ultimo = Math.max(ultimo, parte);
+    carga.querySelector('i').style.transform = `scaleX(${ultimo})`;
+  };
+
+  function boton() {
+    const abrir = document.createElement('button');
+    abrir.id = 'demo-boton';
+    abrir.type = 'button';
+    abrir.setAttribute('aria-label', 'Sobre esta demo');
+    abrir.innerHTML = '<img src="/logo.svg" alt="">';
+    const menu = document.createElement('div');
+    menu.id = 'demo-menu';
+    menu.popover = 'auto';
+    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver al portafolio</a><a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
+    menu.querySelector('[data-cero]').onclick = () => obrero.postMessage({ tipo: 'reiniciar' });
+    menu.querySelector('[data-perfil]').onclick = () => {
+      menu.hidePopover();
+      document.querySelector('[aria-label="Cerrar sesión"]')?.click();
+    };
+    menu.addEventListener('beforetoggle', () => {
+      menu.querySelector('[data-perfil]').hidden = !document.querySelector('[aria-label="Cerrar sesión"]');
+    });
+    abrir.popoverTargetElement = menu;
+    document.documentElement.append(menu, abrir);
+  }
+
+  obrero.onmessage = ({ data }) => {
+    if (data.tipo === 'respuesta') {
+      pendientes.get(data.n)?.(data);
+      pendientes.delete(data.n);
+    } else if (data.tipo === 'evento') {
+      for (const o of oyentes) {
+        const aviso = new MessageEvent('message', { data: data.evento });
+        o.onmessage?.(aviso);
+        o.dispatchEvent(aviso);
+      }
+    } else if (data.tipo === 'avance') barra(data.parte * 0.7);
+    else if (data.tipo === 'paso') {
+      texto.textContent = data.texto;
+      barra(data.texto.startsWith('Encendiendo') ? 0.8 : 0.92);
+    } else if (data.tipo === 'listo') {
+      encendido = true;
+      barra(1);
+      carga.dataset.fin = '';
+      setTimeout(() => carga.remove(), 500);
+      boton();
+    } else if (data.tipo === 'reiniciado') location.href = `/${sistema}/dashboard`;
+    else if (data.tipo === 'fallo') fallar(data.detalle);
+  };
+  function fallar(detalle) {
+    if (encendido) return;
+    console.error('demo', detalle);
+    texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira las capturas.';
+    carga.querySelector('#demo-barra').remove();
+    carga.querySelector('[data-nota]').remove();
+    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="https://github.com/ediviewpoint/${repo}#capturas">Ver capturas</a>`);
+  }
+  obrero.onerror = (e) => fallar(e.message);
+})();
