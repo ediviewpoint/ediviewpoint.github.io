@@ -62,14 +62,17 @@
   /* ---------- Loading screen ---------- */
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #demo-carga{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#0b0e13;color:#f4f6f8;font:16px/1.5 system-ui,sans-serif;transition:opacity .35s,visibility .35s}
+    @font-face{font-family:letrero-${sistema};src:url(/inicio/letras/${sistema}.woff2) format("woff2");font-weight:100 900}
+    #demo-carga{--p:0;--adentro:light-dark(#ffe9b8,#ffd98a);--taller:light-dark(#1c2026,#5b4720);position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-rows:minmax(0,1.35fr) minmax(max-content,1fr);background:light-dark(#bfe3f2,#141b33);color:light-dark(#15202b,#f4f6f8);font:16px/1.5 system-ui,sans-serif;transition:opacity .35s,visibility .35s}
     #demo-carga[data-fin]{opacity:0;visibility:hidden}
-    #demo-carga>div{width:min(420px,86vw);text-align:center}
-    #demo-carga img{width:52px;height:52px;margin:0 auto 22px;display:block}
-    #demo-carga h1{margin:0;font:700 30px/1.15 system-ui,sans-serif;letter-spacing:-.02em;color:inherit}
-    #demo-carga p{margin:10px 0 0;color:#aab4c0}
-    #demo-barra{height:8px;border-radius:99px;background:#ffffff1f;margin:28px 0 12px;overflow:hidden}
-    #demo-barra i{display:block;height:100%;width:100%;border-radius:99px;background:${color};transform-origin:left;transform:scaleX(.02);transition:transform .4s ease-out}
+    #demo-carga svg{display:block;place-self:end center;height:min(100%,330px);width:auto;max-width:86vw}
+    #demo-carga .vidrio{fill:light-dark(#d3ecf7,#ffd98a)}
+    #demo-carga .hueco-d .hoja{transform:scaleX(calc(1 - .84*var(--p)));transition:transform .5s ease-out}
+    #demo-carga>div{box-sizing:border-box;border-top:5px solid light-dark(#c9c4b8,#465066);background:light-dark(#e4dfd3,#2a3140);padding:22px max(22px,50vw - 215px);text-align:center}
+    #demo-carga h1{margin:0;font:700 28px/1.15 system-ui,sans-serif;letter-spacing:-.02em;color:inherit}
+    #demo-carga p{margin:8px 0 0;color:light-dark(#45515e,#b9c4d2)}
+    #demo-barra{height:8px;border-radius:99px;background:light-dark(#15202b24,#ffffff24);margin:20px 0 14px;overflow:hidden}
+    #demo-barra i{display:block;height:100%;width:100%;border-radius:99px;background:light-dark(#15202b,#ffd98a);transform-origin:left;transform:scaleX(max(.02,var(--p)));transition:transform .5s ease-out}
     #demo-carga a,#demo-carga button{display:inline-block;margin:20px 6px 0;padding:10px 18px;border-radius:10px;border:0;background:${color};color:${tinta};font:600 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}
     #demo-espera{position:fixed;inset:auto auto 18px 50%;translate:-50% 0;margin:0;overflow:hidden;padding:12px 22px;border:0;border-radius:12px;background:#0b0e13;color:#f4f6f8;font:600 15px system-ui,sans-serif;box-shadow:0 14px 40px rgb(0 0 0/.4)}
     #demo-espera i{position:absolute;inset:auto 0 0;height:4px;background:${color};transform-origin:left;transition:transform .4s ease-out}
@@ -83,15 +86,24 @@
     #demo-menu a:hover,#demo-menu button:hover{border-color:#ffffff66}
     #demo-menu [hidden]{display:none}
     footer:has(a[href*="reclamos"]){padding-right:84px!important}
-    @media (prefers-reduced-motion:reduce){#demo-carga,#demo-barra i,#demo-boton{transition:none}}
+    @media (prefers-reduced-motion:reduce){#demo-carga,#demo-carga .hoja,#demo-barra i,#demo-boton{transition:none}}
     @media print{#demo-espera,#demo-boton,#demo-menu,#demo-carga{display:none!important}}`;
   document.head.append(estilo);
 
   const carga = document.createElement('div');
   carga.id = 'demo-carga';
   carga.setAttribute('role', 'status');
-  carga.innerHTML = `<div><img src="/logo.svg" alt=""><h1></h1><p data-texto>Descargando el sistema completo</p><div id="demo-barra"><i></i></div><p data-nota style="font-size:14px">La primera vez descarga unos 18 MB y puede tardar medio minuto. Después abre más rápido.</p></div>`;
-  carga.querySelector('h1').textContent = nombre;
+  carga.innerHTML = `<span></span><div><h1>Abriendo ${nombre}</h1><p data-texto>Descargando el sistema completo</p><div id="demo-barra"><i></i></div><p data-nota style="font-size:14px">La primera vez descarga unos 18 MB y puede tardar medio minuto. Después abre más rápido.</p></div>`;
+  // Day or night, as it was left in the street.
+  try {
+    carga.style.colorScheme = localStorage.getItem('color-scheme') ?? 'light dark';
+  } catch {
+    carga.style.colorScheme = 'light dark';
+  }
+  // The shop itself, whose door opens as the system starts.
+  red(`/inicio/locales/${sistema}.svg`).then(async (r) => {
+    if (r.ok) carga.firstChild.outerHTML = await r.text();
+  }, () => {});
   if (!portada) document.documentElement.append(carga);
 
   // On the public page, only who books before the engine is ready sees that it is starting.
@@ -108,7 +120,7 @@
   const texto = carga.querySelector('[data-texto]');
   const barra = (parte) => {
     ultimo = Math.max(ultimo, parte);
-    carga.querySelector('i').style.transform = `scaleX(${ultimo})`;
+    carga.style.setProperty('--p', ultimo);
     espera.firstChild.textContent = `Preparando la demo, ${Math.round(ultimo * 100)}%`;
     espera.lastChild.style.transform = `scaleX(${ultimo})`;
   };
@@ -122,7 +134,7 @@
     const menu = document.createElement('div');
     menu.id = 'demo-menu';
     menu.popover = 'auto';
-    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver al portafolio</a><button type="button" data-otro></button><a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
+    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver a la calle</a><button type="button" data-otro></button><a data-codigo href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
     menu.querySelector('[data-cero]').onclick = () => obrero.postMessage({ tipo: 'reiniciar' });
     menu.querySelector('[data-perfil]').onclick = () => {
       menu.hidePopover();
@@ -137,6 +149,14 @@
       menu.querySelector('[data-otro]').textContent = enPanel() ? 'Ver la página para clientes' : 'Abrir el panel del negocio';
       menu.querySelector('[data-perfil]').hidden = !document.querySelector('[aria-label="Cerrar sesión"]');
     });
+    // A private repository would answer "not found", so its link waits until it opens to everyone.
+    if ('privado' in yo.dataset) {
+      const codigo = menu.querySelector('[data-codigo]');
+      codigo.hidden = true;
+      red(`https://api.github.com/repos/ediviewpoint/${repo}`).then((r) => {
+        codigo.hidden = !r.ok;
+      }, () => {});
+    }
     abrir.popoverTargetElement = menu;
     document.documentElement.append(menu, abrir);
   }
@@ -176,7 +196,7 @@
     texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira las capturas.';
     carga.querySelector('#demo-barra').remove();
     carga.querySelector('[data-nota]').remove();
-    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="https://github.com/ediviewpoint/${repo}#capturas">Ver capturas</a>`);
+    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="/#ventana">Ver capturas</a>`);
   }
   obrero.onerror = (e) => fallar(e.message);
 })();
