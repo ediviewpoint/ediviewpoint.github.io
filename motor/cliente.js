@@ -44,10 +44,20 @@
 
   // Pictures do not go through fetch, so theirs are asked here and shown from memory.
   const poner = HTMLImageElement.prototype.setAttribute;
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  const mostrar = (imagen, valor) => window.fetch(valor).then(async (r) => r.ok && poner.call(imagen, 'src', URL.createObjectURL(await r.blob())));
+  const propia = (valor) => String(valor).startsWith('/api/');
   HTMLImageElement.prototype.setAttribute = function (nombre, valor) {
-    if (nombre !== 'src' || !String(valor).startsWith('/api/')) return poner.call(this, nombre, valor);
-    window.fetch(valor).then(async (r) => r.ok && poner.call(this, 'src', URL.createObjectURL(await r.blob())));
+    if (nombre === 'src' && propia(valor)) mostrar(this, valor);
+    else poner.call(this, nombre, valor);
   };
+  Object.defineProperty(HTMLImageElement.prototype, 'src', {
+    ...src,
+    set(valor) {
+      if (propia(valor)) mostrar(this, valor);
+      else src.set.call(this, valor);
+    },
+  });
 
   /* ---------- Loading screen ---------- */
   const estilo = document.createElement('style');
