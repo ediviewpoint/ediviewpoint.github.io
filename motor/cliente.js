@@ -9,6 +9,8 @@
   let numero = 0;
   let encendido = false;
   let ultimo = 0;
+  // The public page opens at once with a copy of its content, and the engine starts behind it.
+  const portada = location.pathname.replace(/\/(index\.html)?$/, '') === `/${sistema}`;
 
   const obrero = new Worker(`${base}trabajador.js?${new URLSearchParams({ s: sistema, v: version, p: pesos, c: clave })}`, { type: 'module' });
 
@@ -17,6 +19,8 @@
     const pedido = new Request(entrada, opciones);
     const url = new URL(pedido.url);
     if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return red(entrada, opciones);
+    if (portada && !encendido && url.pathname === '/api/v1/public/site') return red(`/${sistema}/site.json?v=${version}`);
+    if (!encendido && !url.pathname.includes('/auth/')) mostrarEspera();
     const cuerpo = ['GET', 'HEAD'].includes(pedido.method) ? null : await pedido.arrayBuffer();
     const n = ++numero;
     const respuesta = new Promise((ok) => pendientes.set(n, ok));
@@ -57,6 +61,8 @@
     #demo-barra{height:8px;border-radius:99px;background:#ffffff1f;margin:28px 0 12px;overflow:hidden}
     #demo-barra i{display:block;height:100%;width:100%;border-radius:99px;background:${color};transform-origin:left;transform:scaleX(.02);transition:transform .4s ease-out}
     #demo-carga a,#demo-carga button{display:inline-block;margin:20px 6px 0;padding:10px 18px;border-radius:10px;border:0;background:${color};color:${tinta};font:600 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+    #demo-espera{position:fixed;inset:auto auto 18px 50%;translate:-50% 0;margin:0;overflow:hidden;padding:12px 22px;border:0;border-radius:12px;background:#0b0e13;color:#f4f6f8;font:600 15px system-ui,sans-serif;box-shadow:0 14px 40px rgb(0 0 0/.4)}
+    #demo-espera i{position:absolute;inset:auto 0 0;height:4px;background:${color};transform-origin:left;transition:transform .4s ease-out}
     #demo-boton{position:fixed;right:16px;bottom:16px;z-index:45;width:46px;height:46px;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;filter:drop-shadow(0 6px 16px rgb(0 0 0/.35));transition:transform .18s}
     #demo-boton:hover{transform:translateY(-2px)}
     #demo-boton img{width:46px;height:46px;display:block}
@@ -68,7 +74,7 @@
     #demo-menu [hidden]{display:none}
     footer:has(a[href*="reclamos"]){padding-right:84px!important}
     @media (prefers-reduced-motion:reduce){#demo-carga,#demo-barra i,#demo-boton{transition:none}}
-    @media print{#demo-boton,#demo-menu,#demo-carga{display:none!important}}`;
+    @media print{#demo-espera,#demo-boton,#demo-menu,#demo-carga{display:none!important}}`;
   document.head.append(estilo);
 
   const carga = document.createElement('div');
@@ -76,11 +82,25 @@
   carga.setAttribute('role', 'status');
   carga.innerHTML = `<div><img src="/logo.svg" alt=""><h1></h1><p data-texto>Descargando el sistema completo</p><div id="demo-barra"><i></i></div><p data-nota style="font-size:14px">La primera vez descarga unos 18 MB y puede tardar medio minuto. Después abre más rápido.</p></div>`;
   carga.querySelector('h1').textContent = nombre;
-  document.documentElement.append(carga);
+  if (!portada) document.documentElement.append(carga);
+
+  // On the public page, only who books before the engine is ready sees that it is starting.
+  const espera = document.createElement('div');
+  espera.id = 'demo-espera';
+  espera.setAttribute('role', 'status');
+  espera.popover = 'manual';
+  espera.innerHTML = '<span></span><i></i>';
+  function mostrarEspera() {
+    if (!portada || espera.isConnected) return;
+    document.documentElement.append(espera);
+    espera.showPopover?.();
+  }
   const texto = carga.querySelector('[data-texto]');
   const barra = (parte) => {
     ultimo = Math.max(ultimo, parte);
     carga.querySelector('i').style.transform = `scaleX(${ultimo})`;
+    espera.firstChild.textContent = `Preparando la demo, ${Math.round(ultimo * 100)}%`;
+    espera.lastChild.style.transform = `scaleX(${ultimo})`;
   };
 
   function boton() {
@@ -92,13 +112,19 @@
     const menu = document.createElement('div');
     menu.id = 'demo-menu';
     menu.popover = 'auto';
-    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver al portafolio</a><a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
+    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver al portafolio</a><button type="button" data-otro></button><a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a><button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
     menu.querySelector('[data-cero]').onclick = () => obrero.postMessage({ tipo: 'reiniciar' });
     menu.querySelector('[data-perfil]').onclick = () => {
       menu.hidePopover();
       document.querySelector('[aria-label="Cerrar sesión"]')?.click();
     };
+    const enPanel = () => location.pathname.startsWith(`/${sistema}/dashboard`);
+    menu.querySelector('[data-otro]').onclick = () => {
+      menu.hidePopover();
+      window.next.router.push(enPanel() ? '/' : '/dashboard');
+    };
     menu.addEventListener('beforetoggle', () => {
+      menu.querySelector('[data-otro]').textContent = enPanel() ? 'Ver la página para clientes' : 'Abrir el panel del negocio';
       menu.querySelector('[data-perfil]').hidden = !document.querySelector('[aria-label="Cerrar sesión"]');
     });
     abrir.popoverTargetElement = menu;
@@ -124,12 +150,18 @@
       barra(1);
       carga.dataset.fin = '';
       setTimeout(() => carga.remove(), 500);
+      espera.remove();
       boton();
+      window.dispatchEvent(new Event('demo:lista'));
     } else if (data.tipo === 'reiniciado') location.href = `/${sistema}/dashboard`;
     else if (data.tipo === 'fallo') fallar(data.detalle);
   };
   function fallar(detalle) {
     if (encendido) return;
+    if (portada && !carga.isConnected) {
+      espera.remove();
+      document.documentElement.append(carga);
+    }
     console.error('demo', detalle);
     texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira las capturas.';
     carga.querySelector('#demo-barra').remove();
