@@ -32,19 +32,28 @@ pausa.addEventListener('click', () => {
 });
 
 const pestanas = [...document.querySelectorAll('[role="tab"]')];
+const panel = (tab) => document.getElementById(tab.id.replace('tab-', 'ver-'));
 function elegir(tab, enfocar) {
   const cambiar = () => {
     for (const t of pestanas) {
       const si = t === tab;
       t.setAttribute('aria-selected', String(si));
       t.tabIndex = si ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !si;
+      const video = panel(t).querySelector('video');
+      if (si) {
+        // The picture of a panel is asked for when it opens. With loading="lazy" as well, Chrome never asked for it.
+        video.poster ||= video.dataset.poster;
+        panel(t).hidden = false;
+      } else {
+        video.pause();
+        panel(t).setAttribute('hidden', 'until-found');
+      }
     }
   };
   if (document.startViewTransition) document.startViewTransition(cambiar);
   else cambiar();
-  if (enfocar) tab.focus();
-  tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (enfocar) tab.focus({ preventScroll: true });
+  tab.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
 }
 for (const [i, tab] of pestanas.entries()) {
   tab.addEventListener('click', () => elegir(tab));
@@ -54,4 +63,16 @@ for (const [i, tab] of pestanas.entries()) {
     e.preventDefault();
     elegir(pestanas.at(paso % pestanas.length), true);
   });
+  // The search of the browser can land inside a panel that is not shown.
+  panel(tab).addEventListener('beforematch', () => elegir(tab));
 }
+
+// An address such as #ver-sabor360 opens that business: the profile and the demos link to it.
+function deLaDireccion() {
+  const tab = pestanas.find((t) => `#${panel(t).id}` === location.hash);
+  if (!tab) return;
+  elegir(tab);
+  panel(tab).scrollIntoView();
+}
+addEventListener('hashchange', deLaDireccion);
+deLaDireccion();

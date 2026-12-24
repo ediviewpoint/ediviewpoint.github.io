@@ -420,13 +420,34 @@ a {
 #real {
   padding-block: clamp(4rem, 9vw, 7rem) 0;
 }
+/* One row that scrolls sideways, and fades where there is more to see. */
+@property --antes {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --despues {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .elegir {
+  --borde: 3rem;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.6rem;
+  overflow-x: auto;
+  scroll-padding-inline: var(--borde);
+  scrollbar-width: none;
   margin-top: 1.8rem;
+  padding-block: 0.3rem;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--antes) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--despues) 100% no-repeat no-clip;
 
   button {
+    position: relative;
+    flex: none;
     border: 2px solid var(--raya);
     border-radius: 99px;
     background: none;
@@ -445,19 +466,54 @@ a {
       border-color: var(--c);
       background: var(--c);
       color: var(--k);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 1.1rem 0.3rem;
+        border-bottom: 2px solid;
+      }
     }
   }
 }
-.vista {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 4.5rem);
-  margin-top: 2.2rem;
-
-  &[hidden] {
-    display: none;
+@supports (animation-timeline: scroll()) {
+  .elegir {
+    animation:
+      aparece-antes linear both,
+      quita-despues linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--borde),
+      calc(100% - var(--borde)) 100%;
   }
+}
+@keyframes aparece-antes {
+  to {
+    --antes: var(--borde);
+  }
+}
+@keyframes quita-despues {
+  from {
+    --despues: var(--borde);
+  }
+}
+/* Every panel sits in the same place, and the hidden ones take no room. */
+.vistas {
+  display: grid;
+  margin-top: 1.8rem;
+}
+.vista {
+  grid-area: 1 / 1;
+  min-width: 0;
+  /* Whoever comes from a link also sees the row of businesses. */
+  scroll-margin-top: 5.6rem;
+}
+.dentro {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.8rem, 4vw, 3.4rem);
+
   h3 {
     font-size: 2.2rem;
     font-weight: 800;
@@ -476,30 +532,31 @@ a {
     padding-block: 0.6rem;
   }
 }
-.fotos {
-  position: relative;
-  padding: 0 0 2.4rem;
-  view-transition-name: fotos;
-
-  img {
+.video {
+  video {
     display: block;
+    width: 100%;
     height: auto;
-    border: 1px solid var(--raya);
-    background: var(--raya);
+    aspect-ratio: 16 / 9;
+    border-radius: 1rem;
+    background: var(--c);
+  }
+  details {
+    margin-top: 0.9rem;
+  }
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  details p {
+    max-width: 70ch;
+    margin-top: 0.7rem;
+    color: var(--suave);
   }
 }
-.foto-panel {
-  width: 92%;
-  border-radius: 0.9rem;
-}
-.foto-cliente {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 21%;
-  border-width: 5px !important;
-  border-color: var(--tinta) !important;
-  border-radius: 1.1rem;
+.vista:not([hidden]) .video {
+  view-transition-name: video;
 }
 .puertas {
   display: flex;
@@ -668,20 +725,13 @@ footer {
     top: 24rem;
     height: 7rem;
   }
-  .vista,
+  .dentro,
   .yo {
     grid-template-columns: minmax(0, 1fr);
   }
   .elegir {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     margin-inline: -1.25rem;
-    padding: 0.3rem 1.25rem;
-    scrollbar-width: none;
-
-    button {
-      flex: none;
-    }
+    padding-inline: 1.25rem;
   }
 }
 @media (max-width: 44rem) {
@@ -705,13 +755,6 @@ footer {
       border-top: 3px dashed var(--tinta);
       border-left: 0;
     }
-  }
-  .foto-panel {
-    width: 100%;
-  }
-  .foto-cliente {
-    width: 26%;
-    right: 0.6rem;
   }
 }
 
@@ -738,7 +781,7 @@ footer {
   .quieta :is(.cabina, .paso, .llanta, .humo) {
     animation-play-state: paused;
   }
-  ::view-transition-group(fotos) {
+  ::view-transition-group(video) {
     animation-duration: 0.35s;
   }
 }

@@ -134,7 +134,7 @@
     const menu = document.createElement('div');
     menu.id = 'demo-menu';
     menu.popover = 'auto';
-    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver a la calle</a><button type="button" data-otro></button>${repo ? `<a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a>` : ''}<button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
+    menu.innerHTML = `<p>Este es el sistema completo y funciona dentro de tu navegador. Los datos son inventados, y WhatsApp, los cobros QR y las facturas del SIAT están simulados.</p><a href="/">Volver a la calle</a><a href="/#ver-${sistema}">Ver el video</a><button type="button" data-otro></button>${repo ? `<a href="https://github.com/ediviewpoint/${repo}" target="_blank" rel="noopener">Ver el código en GitHub</a>` : ''}<button type="button" data-perfil>Probar con otro perfil</button><button type="button" data-cero>Empezar de nuevo</button>`;
     menu.querySelector('[data-cero]').onclick = () => obrero.postMessage({ tipo: 'reiniciar' });
     menu.querySelector('[data-perfil]').onclick = () => {
       menu.hidePopover();
@@ -185,10 +185,10 @@
       document.documentElement.append(carga);
     }
     console.error('demo', detalle);
-    texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira las capturas.';
+    texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira su video.';
     carga.querySelector('#demo-barra').remove();
     carga.querySelector('[data-nota]').remove();
-    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="/#ventana">Ver capturas</a>`);
+    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="/#ver-${sistema}">Ver el video</a>`);
   }
   obrero.onerror = (e) => fallar(e.message);
 })();
