@@ -1,4 +1,4 @@
-// Day and night, the pause of the street and the windows of each business.
+// Day and night, the pause of the street, who comes out to greet and the windows of each business.
 const calle = document.querySelector('.calle');
 const meta = document.querySelector('meta[name="color-scheme"]');
 const oscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -30,6 +30,28 @@ pausa.hidden = false;
 pausa.addEventListener('click', () => {
   pausa.textContent = calle.classList.toggle('quieta') ? 'Mover la calle' : 'Detener el movimiento';
 });
+
+// Now and then somebody who is in sight opens the door and greets. Each one rests a while before coming out again.
+const locales = [...document.querySelectorAll('.local')];
+const menos = matchMedia('(prefers-reduced-motion: reduce)');
+const cerca = new Set();
+const ultima = new Map();
+const ojo = new IntersectionObserver((vistos) => {
+  for (const { target, isIntersecting } of vistos) cerca[isIntersecting ? 'add' : 'delete'](target);
+}, { threshold: 0.6 });
+for (const local of locales) ojo.observe(local);
+function saludar() {
+  if (document.hidden || menos.matches || calle.classList.contains('quieta')) return;
+  const ahora = performance.now();
+  const libres = locales.filter((l) => cerca.has(l) && ahora - (ultima.get(l) ?? -9000) >= 9000);
+  if (!libres.length) return;
+  const local = libres[Math.floor(Math.random() * libres.length)];
+  ultima.set(local, ahora);
+  local.classList.add('visita');
+  setTimeout(() => local.classList.remove('visita'), 3600);
+}
+setTimeout(saludar, 700);
+setInterval(saludar, 1900);
 
 const pestanas = [...document.querySelectorAll('[role="tab"]')];
 const panel = (tab) => document.getElementById(tab.id.replace('tab-', 'ver-'));

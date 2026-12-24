@@ -323,8 +323,32 @@ a {
   transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 .local:has([data-puerta='c']:is(:hover, :focus-visible)) :is(.hueco-c .hoja),
-.local:has([data-puerta='d']:is(:hover, :focus-visible)) :is(.hueco-d .hoja) {
+.local:has([data-puerta='d']:is(:hover, :focus-visible)) :is(.hueco-d .hoja),
+.visita .hueco-c .hoja,
+.visita:not(:has(.hueco-c)) .hueco-d .hoja {
   transform: scaleX(0.16);
+}
+/* Whoever works there comes out: when a door is pointed at, and now and then by themselves. */
+.sale {
+  opacity: 0;
+  transform: translateY(-7px) scale(0.86);
+  transition:
+    opacity 0.2s,
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.saluda {
+  transform: rotate(38deg);
+  transform-origin: 14px -77px;
+  transition: transform 0.3s;
+}
+.local:is(.visita, :has(.entrar:is(:hover, :focus-visible))) {
+  .sale {
+    opacity: 1;
+    transform: none;
+  }
+  .saluda {
+    transform: rotate(4deg);
+  }
 }
 .local:has([data-puerta='c']:is(:hover, :focus-visible)) .persiana {
   transform: translateY(-1.6rem) scaleY(0.4);
@@ -778,7 +802,10 @@ footer {
   .humo {
     animation: humo 2.8s ease-in-out infinite;
   }
-  .quieta :is(.cabina, .paso, .llanta, .humo) {
+  .local:is(.visita, :has(.entrar:is(:hover, :focus-visible))) .saluda {
+    animation: saluda 0.32s 0.35s ease-in-out 8 alternate;
+  }
+  .quieta :is(.cabina, .paso, .llanta, .edificio *) {
     animation-play-state: paused;
   }
   ::view-transition-group(video) {
@@ -820,6 +847,14 @@ footer {
 @keyframes rueda {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes saluda {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(13deg);
   }
 }
 @keyframes humo {
