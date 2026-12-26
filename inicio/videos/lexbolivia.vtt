@@ -6,77 +6,89 @@ Este es LexBolivia, un sistema para estudios jurídicos en Bolivia.
 00:05.122 --> 00:07.183
 Primero, lo que ve el cliente.
 
-00:08.823 --> 00:12.575
+00:08.823 --> 00:12.574
 Tu cliente pone cuándo lo notificaron y cuántos días tiene.
 
-00:12.615 --> 00:17.202
+00:12.614 --> 00:17.201
 La página calcula qué día vence, y salta los feriados y fines de semana.
 
-00:17.962 --> 00:23.314
+00:17.961 --> 00:23.313
 Después elige en qué necesita ayuda, escoge una hora libre y reserva su consulta.
 
-00:23.354 --> 00:26.043
+00:23.353 --> 00:26.043
 Recibe un código para verla o cancelarla.
 
-00:26.753 --> 00:28.607
+00:26.753 --> 00:28.606
 Ahora entremos como dueño.
 
-00:30.097 --> 00:34.159
+00:30.096 --> 00:33.490
+Al entrar ves la semana del estudio, día por día,
+
+00:33.530 --> 00:35.732
+con sus audiencias y sus plazos.
+
+00:35.772 --> 00:38.535
+Más abajo, lo urgente y lo que cobraste.
+
+00:39.295 --> 00:43.358
 La reserva ya está en tu panel, con la hora guardada en la agenda.
 
-00:34.199 --> 00:35.651
+00:43.398 --> 00:44.850
 Nadie más puede tomarla.
 
-00:36.411 --> 00:38.542
+00:45.610 --> 00:47.740
 Los expedientes están en un tablero.
 
-00:38.582 --> 00:41.798
+00:47.780 --> 00:50.996
 Cambias un caso de etapa con un toque, o lo arrastras.
 
-00:42.558 --> 00:45.521
+00:51.756 --> 00:55.827
+Cada expediente junta las dos partes, lo que pasó en el caso,
+
+00:55.867 --> 00:57.377
+los gastos y la cuenta.
+
+00:57.417 --> 00:59.264
+Tú eliges qué ve el cliente.
+
+01:00.024 --> 01:02.987
 Antes de aceptar un caso, buscas a la otra parte.
 
-00:45.561 --> 00:48.156
+01:03.027 --> 01:05.622
 Si ya es cliente tuyo, el sistema te avisa.
 
-00:48.916 --> 00:54.272
+01:06.382 --> 01:11.737
 El sistema cuenta los días según la Ley 439, salta los feriados y te muestra
 
-00:54.312 --> 00:55.551
+01:11.777 --> 01:13.015
 qué vence primero.
 
-00:56.311 --> 01:00.915
+01:13.775 --> 01:18.371
 Cuando un documento necesita firma, el cliente recibe un código de un solo
 
-01:00.955 --> 01:01.166
+01:18.411 --> 01:18.621
 uso.
 
-01:01.206 --> 01:03.363
+01:18.661 --> 01:20.814
 Sin ese código, no se puede firmar.
 
-01:04.123 --> 01:07.619
+01:21.574 --> 01:25.070
 Aquí ves el trabajo que ya hiciste y nadie te pagó,
 
-01:07.659 --> 01:08.590
+01:25.110 --> 01:26.041
 caso por caso.
 
-01:08.630 --> 01:10.600
+01:26.081 --> 01:28.052
 Con un toque sale la factura.
 
-01:11.360 --> 01:15.101
+01:28.812 --> 01:32.553
 Al final del día cierras la caja contando billetes y monedas,
 
-01:15.141 --> 01:17.705
+01:32.593 --> 01:35.156
 y el sistema te dice si falta o si cuadra.
 
-01:18.465 --> 01:22.848
-Y en el resumen ves lo que cobraste, cuánto te queda y qué hay que atender
-
-01:22.888 --> 01:23.087
-hoy.
-
-01:23.947 --> 01:26.053
+01:36.016 --> 01:38.104
 Pruébalo tú, sin registrarte.
 
-01:26.093 --> 01:28.050
+01:38.144 --> 01:40.086
 El enlace está en pantalla.
