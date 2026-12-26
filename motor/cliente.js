@@ -8,6 +8,7 @@
   const oyentes = new Set();
   let numero = 0;
   let encendido = false;
+  let roto = false;
   let ultimo = 0;
   // The public page opens at once with a copy of its content, and the engine starts behind it.
   const portada = location.pathname.replace(/\/(index\.html)?$/, '') === `/${sistema}`;
@@ -163,7 +164,8 @@
         o.onmessage?.(aviso);
         o.dispatchEvent(aviso);
       }
-    } else if (data.tipo === 'avance') barra(data.parte * 0.7);
+    } else if (roto) encendido ||= data.tipo === 'listo';
+    else if (data.tipo === 'avance') barra(data.parte * 0.7);
     else if (data.tipo === 'paso') {
       texto.textContent = data.texto;
       barra(data.texto.startsWith('Encendiendo') ? 0.8 : 0.92);
@@ -176,19 +178,31 @@
       boton();
       window.dispatchEvent(new Event('demo:lista'));
     } else if (data.tipo === 'reiniciado') location.href = `/${sistema}/dashboard`;
-    else if (data.tipo === 'fallo') fallar(data.detalle);
+    else if (data.tipo === 'fallo' && !encendido) fallar(data.detalle);
   };
-  function fallar(detalle) {
-    if (encendido) return;
-    if (portada && !carga.isConnected) {
+  function fallar(detalle, aviso = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira su video.') {
+    if (roto) return;
+    roto = true;
+    delete carga.dataset.fin;
+    if (!carga.isConnected) {
       espera.remove();
       document.documentElement.append(carga);
     }
     console.error('demo', detalle);
-    texto.textContent = 'Este navegador no pudo abrir el sistema. Prueba con Chrome, Edge o Firefox actualizado, o mira su video.';
+    carga.querySelector('h1').textContent = `${nombre} no terminó de abrir`;
+    texto.textContent = aviso;
     carga.querySelector('#demo-barra').remove();
     carga.querySelector('[data-nota]').remove();
-    carga.firstElementChild.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="/#ver-${sistema}">Ver el video</a>`);
+    texto.parentElement.insertAdjacentHTML('beforeend', `<button type="button" onclick="location.reload()">Intentar otra vez</button><a href="/#ver-${sistema}">Ver el video</a>`);
   }
-  obrero.onerror = (e) => fallar(e.message);
+  obrero.onerror = (e) => encendido || fallar(e.message);
+
+  // Without one of its files the page stays blank: it is asked for again by itself, and the second time it says so.
+  addEventListener('error', ({ target }) => {
+    if (document.readyState === 'complete' || !target?.src?.includes('/_next/')) return;
+    const antes = Number(sessionStorage.getItem('demo-recarga') ?? 0);
+    if (Date.now() - antes < 30000) return void fallar(`no llegó ${target.src}`, 'Un archivo de la página no llegó. Revisa tu conexión y vuelve a intentarlo.');
+    sessionStorage.setItem('demo-recarga', String(Date.now()));
+    location.reload();
+  }, true);
 })();
