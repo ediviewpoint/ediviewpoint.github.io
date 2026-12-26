@@ -54,121 +54,106 @@ setTimeout(saludar, 700);
 setInterval(saludar, 1900);
 
 // Each video starts when tapped or clicked anywhere on its poster, with sound.
-const pantallas = [...document.querySelectorAll('.pantalla')];
-const prepararVideo = (pantalla) => {
+const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const FALLO = 'No se pudo cargar el video. Toca para intentar otra vez.';
+function prepararVideo(pantalla) {
   const video = pantalla.querySelector('video');
   const boton = pantalla.querySelector('.reproducir');
   const dura = pantalla.querySelector('.dura');
   const sonido = pantalla.querySelector('.sonido');
   const aviso = pantalla.querySelector('.estado-video');
-  const etiquetaDura = dura.textContent;
-  const panelContenedor = pantalla.closest('.vista');
-  const fuente = video.querySelector('source');
+  const [nombre, entera] = [boton.getAttribute('aria-label'), dura.textContent];
+  // Where the person left the video, and which attempt is the current one: the answers of older attempts are ignored.
+  let desde = 0;
+  let intento = 0;
 
-  // Native controls stay in the HTML for visitors without JS, and appear once playback starts.
-  video.controls = false;
-  pantalla.dataset.estado = 'listo';
-
-  const restaurar = (mensaje = '') => {
-    pantalla.dataset.estado = mensaje ? 'error' : 'listo';
+  const poner = (estado) => {
+    pantalla.dataset.estado = estado;
     delete pantalla.dataset.espera;
-    video.controls = false;
-    boton.hidden = false;
-    boton.removeAttribute('aria-busy');
-    dura.textContent = mensaje ? 'Reintentar' : etiquetaDura;
-    sonido.hidden = true;
-    aviso.textContent = mensaje;
-    aviso.hidden = !mensaje;
+    const tapado = estado !== 'sonando';
+    // The control that has the focus is about to go away: the one that takes its place receives it.
+    const enfocado = pantalla.contains(document.activeElement);
+    boton.hidden = !tapado;
+    boton.setAttribute('aria-busy', String(estado === 'cargando'));
+    // Native controls stay in the HTML for visitors without JS, and appear once playback starts.
+    video.controls = !tapado;
+    if (enfocado) (tapado ? boton : video).focus({ preventScroll: true });
+    if (tapado) sonido.hidden = true;
+    const texto = { cargando: 'Cargando…', error: 'Reintentar' }[estado] ?? (desde ? `Seguir en ${reloj(desde)}` : entera);
+    dura.textContent = texto;
+    boton.setAttribute('aria-label', texto === entera ? nombre : `${texto}, ${nombre}`);
+    aviso.textContent = estado === 'error' ? FALLO : '';
+    aviso.hidden = estado !== 'error';
   };
 
-  const iniciar = () => {
+  // Back to the poster. Setting the address again lets go of the connection: a paused video keeps its own, and over
+  // HTTP/1.1 a browser only opens six for the whole site, so the seventh video never started.
+  const volver = (estado = 'listo') => {
+    if (pantalla.dataset.estado === 'listo' && estado === 'listo') return;
+    intento += 1;
+    desde = video.ended ? 0 : video.currentTime || desde;
+    if (desde < 3) desde = 0;
+    const { src } = video;
+    video.removeAttribute('src');
+    video.src = src;
+    poner(estado);
+  };
+
+  const iniciar = async () => {
     if (pantalla.dataset.estado === 'cargando') return;
-    for (const otra of pantallas) {
-      const v = otra.querySelector('video');
-      if (v !== video && !v.paused) v.pause();
-    }
-    aviso.hidden = true;
-    sonido.hidden = true;
-    pantalla.dataset.estado = 'cargando';
-    boton.setAttribute('aria-busy', 'true');
-    dura.textContent = 'Cargando…';
-    video.controls = true;
-    if (video.ended) video.currentTime = 0;
-    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
-    const promesa = video.play();
-    if (!promesa) return;
-    promesa.catch((err) => {
-      if (err?.name === 'AbortError' || panelContenedor.hidden) {
-        restaurar();
-        return;
-      }
-      if (err?.name === 'NotAllowedError') {
-        // If the browser blocks sound, start muted with Spanish captions and offer one-tap unmute.
+    intento += 1;
+    const este = intento;
+    poner('cargando');
+    try {
+      await video.play().catch((error) => {
+        if (error.name !== 'NotAllowedError' || video.muted) throw error;
+        // The browser does not allow sound: it starts muted and with captions.
         video.muted = true;
-        for (const pista of video.textTracks) {
-          if (pista.kind === 'captions' || pista.kind === 'subtitles') pista.mode = 'showing';
-        }
-        const silencio = video.play();
-        if (silencio) {
-          silencio
-            .then(() => {
-              sonido.hidden = false;
-            })
-            .catch(() => restaurar('No se pudo reproducir el video. Toca para intentar otra vez.'));
-        }
-        return;
-      }
-      restaurar('No se pudo cargar el video. Toca para intentar otra vez.');
-    });
+        for (const pista of video.textTracks) pista.mode = 'showing';
+        return video.play();
+      });
+      if (este === intento) sonido.hidden = !video.muted;
+    } catch (error) {
+      // Somebody stopped it before it started, or it could not be loaded.
+      if (este === intento) volver(error.name === 'AbortError' && !video.error ? 'listo' : 'error');
+    }
   };
 
   boton.addEventListener('click', iniciar);
   sonido.addEventListener('click', () => {
     video.muted = false;
-    sonido.hidden = true;
-    if (video.paused) video.play().catch(() => {});
-  });
-  video.addEventListener('playing', () => {
-    const enfocado = document.activeElement === boton;
-    pantalla.dataset.estado = 'sonando';
-    delete pantalla.dataset.espera;
-    boton.hidden = true;
-    boton.removeAttribute('aria-busy');
-    dura.textContent = etiquetaDura;
-    aviso.hidden = true;
-    if (enfocado) video.focus({ preventScroll: true });
-  });
-  video.addEventListener('waiting', () => {
-    if (!video.paused && pantalla.dataset.estado === 'sonando') pantalla.dataset.espera = '1';
-  });
-  video.addEventListener('canplay', () => {
-    delete pantalla.dataset.espera;
-  });
-  video.addEventListener('pause', () => {
-    delete pantalla.dataset.espera;
-    if (pantalla.dataset.estado === 'cargando') restaurar();
+    video.focus({ preventScroll: true });
   });
   video.addEventListener('volumechange', () => {
     if (!video.muted) sonido.hidden = true;
   });
-  video.addEventListener('ended', () => {
-    if (!document.fullscreenElement) restaurar();
+  video.addEventListener('loadedmetadata', () => {
+    if (desde) video.currentTime = desde;
   });
-  const alFallar = () => {
-    if (pantalla.dataset.estado === 'cargando' || pantalla.dataset.estado === 'sonando') {
-      restaurar('No se pudo cargar el video. Toca para intentar otra vez.');
-    }
+  video.addEventListener('playing', () => {
+    if (pantalla.dataset.estado !== 'sonando') poner('sonando');
+    delete pantalla.dataset.espera;
+  });
+  video.addEventListener('waiting', () => {
+    if (!video.paused && pantalla.dataset.estado === 'sonando') pantalla.dataset.espera = '1';
+  });
+  video.addEventListener('pause', () => {
+    delete pantalla.dataset.espera;
+  });
+  // The connection went away in the middle: it goes on from the same second.
+  video.addEventListener('error', () => {
+    if (pantalla.dataset.estado === 'sonando') volver('error');
+  });
+  // The last picture has words under the button, so the poster comes back. In full screen, when the person leaves it.
+  const alAcabar = () => {
+    if (video.ended && !document.fullscreenElement && !video.webkitDisplayingFullscreen) volver();
   };
-  video.addEventListener('error', alFallar);
-  fuente?.addEventListener('error', alFallar);
+  for (const e of ['ended', 'fullscreenchange', 'webkitendfullscreen']) video.addEventListener(e, alAcabar);
 
-  pantalla._restaurarSiSinEmpezar = () => {
-    if (pantalla.dataset.estado === 'cargando' || (video.currentTime === 0 && video.paused)) {
-      restaurar();
-    }
-  };
-};
-for (const pantalla of pantallas) prepararVideo(pantalla);
+  poner('listo');
+  return volver;
+}
+const soltar = new Map([...document.querySelectorAll('.pantalla')].map((p) => [p.closest('.vista'), prepararVideo(p)]));
 
 const pestanas = [...document.querySelectorAll('[role="tab"]')];
 const panel = (tab) => document.getElementById(tab.id.replace('tab-', 'ver-'));
@@ -177,20 +162,21 @@ function elegir(tab, { enfocar = false, directo = false } = {}) {
     if (enfocar) tab.focus({ preventScroll: true });
     return;
   }
+  // The sound stops at once: the transition can take a moment to begin.
+  for (const t of pestanas) panel(t).querySelector('video').pause();
   const cambiar = () => {
     for (const t of pestanas) {
       const si = t === tab;
       t.setAttribute('aria-selected', String(si));
       t.tabIndex = si ? 0 : -1;
       const p = panel(t);
-      const video = p.querySelector('video');
       if (si) {
         // The picture of a panel is asked for when it opens.
+        const video = p.querySelector('video');
         video.poster ||= video.dataset.poster;
         p.hidden = false;
       } else {
-        video.pause();
-        p.querySelector('.pantalla')?._restaurarSiSinEmpezar?.();
+        soltar.get(p)();
         p.setAttribute('hidden', 'until-found');
       }
     }
