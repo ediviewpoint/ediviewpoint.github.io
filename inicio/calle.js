@@ -31,6 +31,12 @@ pausa.addEventListener('click', () => {
   pausa.textContent = calle.classList.toggle('quieta') ? 'Mover la calle' : 'Detener el movimiento';
 });
 
+// What is out of sight stays still, so that the page does not work for nobody.
+const vista = new IntersectionObserver((vistos) => {
+  for (const { target, isIntersecting } of vistos) target.classList.toggle('fuera', !isIntersecting);
+}, { rootMargin: '60px' });
+for (const parte of document.querySelectorAll('.local, .pista, .teleferico')) vista.observe(parte);
+
 // Now and then somebody who is in sight opens the door and greets. Each one rests a while before coming out again.
 const locales = [...document.querySelectorAll('.local')];
 const menos = matchMedia('(prefers-reduced-motion: reduce)');
